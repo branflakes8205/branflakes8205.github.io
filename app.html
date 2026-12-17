@@ -1,0 +1,967 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Reuben Swarm — Deli Arcade Shooter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top, #3b1f14 0%, #1c0f0a 65%, #0f0704 100%);
+      color: #fef3c7;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      overflow-x: hidden;
+    }
+
+    .top-bar {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-family: 'Courier New', Courier, monospace;
+      font-weight: bold;
+      letter-spacing: 1px;
+    }
+
+    .back-link {
+      color: #fbbf24;
+      text-decoration: none;
+      font-size: 0.9rem;
+      border: 1px solid #fbbf24;
+      padding: 4px 10px;
+      border-radius: 4px;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .back-link:hover {
+      background: #fbbf24;
+      color: #1c0f0a;
+    }
+
+    .hud {
+      width: 100%;
+      max-width: 600px;
+      display: flex;
+      justify-content: space-between;
+      background: #2b160e;
+      border: 2px solid #78350f;
+      border-bottom: none;
+      padding: 10px 14px;
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 0.95rem;
+      border-radius: 8px 8px 0 0;
+    }
+
+    .hud span.label {
+      color: #d6c29f;
+      margin-right: 5px;
+      font-size: 0.8rem;
+    }
+
+    .hud span.val-score  { color: #fde68a; font-weight: bold; }
+    .hud span.val-high   { color: #fb923c; font-weight: bold; }
+    .hud span.val-stage  { color: #a3e635; font-weight: bold; }
+    .hud span.val-shield { color: #38bdf8; font-weight: bold; }
+
+    .game-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 600px;
+      border: 2px solid #92400e;
+      border-radius: 0 0 8px 8px;
+      box-shadow: 0 0 35px rgba(251, 146, 60, 0.2);
+      background: #140a06;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+      background: #140a06;
+    }
+
+    .overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      background: rgba(20, 10, 6, 0.86);
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .overlay.hidden {
+      display: none;
+    }
+
+    .overlay h1 {
+      font-family: 'Courier New', Courier, monospace;
+      font-size: 2.6rem;
+      color: #fbbf24;
+      text-shadow: 0 0 14px rgba(251, 191, 36, 0.65);
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    .overlay p {
+      color: #fde68a;
+      margin-bottom: 20px;
+      font-size: 1rem;
+      max-width: 420px;
+      line-height: 1.5;
+    }
+
+    .legend {
+      display: flex;
+      gap: 14px;
+      margin-bottom: 22px;
+      font-size: 0.82rem;
+      font-family: 'Courier New', Courier, monospace;
+      color: #fed7aa;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      background: #b91c1c;
+      color: #fef3c7;
+      border: 2px solid #fca5a5;
+      padding: 12px 28px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      font-family: 'Courier New', Courier, monospace;
+      letter-spacing: 2px;
+      border-radius: 6px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(185, 28, 28, 0.45);
+      transition: transform 0.1s, background 0.2s;
+    }
+
+    .btn:hover {
+      background: #dc2626;
+      transform: translateY(-2px);
+    }
+
+    .controls-hint {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #d6c29f;
+      text-align: center;
+      font-family: 'Courier New', Courier, monospace;
+    }
+
+    .controls-hint kbd {
+      background: #2b160e;
+      color: #fde68a;
+      padding: 2px 6px;
+      border-radius: 3px;
+      border: 1px solid #78350f;
+    }
+
+    .touch-controls {
+      display: none;
+      width: 100%;
+      max-width: 600px;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 8px;
+    }
+
+    .touch-btn {
+      flex: 1;
+      background: #2b160e;
+      color: #fef3c7;
+      border: 1px solid #92400e;
+      padding: 14px 8px;
+      border-radius: 8px;
+      font-size: 1rem;
+      font-weight: bold;
+      user-select: none;
+    }
+
+    @media (max-width: 640px) {
+      .touch-controls {
+        display: flex;
+      }
+      .overlay h1 {
+        font-size: 2rem;
+      }
+      .legend {
+        flex-direction: column;
+        gap: 6px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <a class="back-link" href="scratch.html">← Back to Scratch Page</a>
+    <span style="color:#d6c29f; font-size:0.85rem;">DELI ARCADE</span>
+  </div>
+
+  <div class="hud">
+    <div><span class="label">SCORE</span><span id="scoreEl" class="val-score">0</span></div>
+    <div><span class="label">HIGH</span><span id="highScoreEl" class="val-high">0</span></div>
+    <div><span class="label">ORDER</span><span id="stageEl" class="val-stage">1</span></div>
+    <div><span class="label">SHIELD</span><span id="shieldEl" class="val-shield">1</span></div>
+    <div><span class="label">RYES</span><span id="livesEl" style="color:#fb923c;">♥ ♥ ♥</span></div>
+  </div>
+
+  <div class="game-wrapper">
+    <canvas id="gameCanvas" width="600" height="720"></canvas>
+
+    <div id="startOverlay" class="overlay">
+      <h1>REUBEN SWARM</h1>
+      <p>Pilot the toasted marble rye! Blast diving waves of corned beef, sauerkraut, and Swiss cheese with Russian dressing. Collect dropped shields and press <strong>C</strong> to block attacks.</p>
+      <div class="legend">
+        <span style="color:#fde047;">● Swiss (2 hits, 300 pts)</span>
+        <span style="color:#fef08a;">● Kraut (150 pts)</span>
+        <span style="color:#e11d48;">● Corned Beef (100 pts)</span>
+        <span style="color:#38bdf8;">● Shield (Press C)</span>
+      </div>
+      <button id="startBtn" class="btn">FIRE UP THE GRILL</button>
+    </div>
+
+    <div id="gameOverOverlay" class="overlay hidden">
+      <h1 style="color:#f87171;">ORDER BURNED!</h1>
+      <p id="finalStats">Final Score: 0 | Order: 1</p>
+      <button id="restartBtn" class="btn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div class="controls-hint">
+    Move: <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd>  | 
+    Squirt: <kbd>Space</kbd>  | 
+    Shield: <kbd>C</kbd>  | 
+    Sound: <button id="soundToggle" style="background:none;border:none;color:#fbbf24;cursor:pointer;font-family:inherit;text-decoration:underline;">ON</button>
+  </div>
+
+  <div class="touch-controls">
+    <button id="btnLeft" class="touch-btn">←</button>
+    <button id="btnShield" class="touch-btn" style="background:#0369a1;border-color:#7dd3fc;">SHIELD</button>
+    <button id="btnFire" class="touch-btn" style="background:#b91c1c;border-color:#fca5a5;">SQUIRT</button>
+    <button id="btnRight" class="touch-btn">→</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const scoreEl = document.getElementById('scoreEl');
+    const highScoreEl = document.getElementById('highScoreEl');
+    const stageEl = document.getElementById('stageEl');
+    const shieldEl = document.getElementById('shieldEl');
+    const livesEl = document.getElementById('livesEl');
+    const startOverlay = document.getElementById('startOverlay');
+    const gameOverOverlay = document.getElementById('gameOverOverlay');
+    const finalStats = document.getElementById('finalStats');
+    const startBtn = document.getElementById('startBtn');
+    const restartBtn = document.getElementById('restartBtn');
+    const soundToggle = document.getElementById('soundToggle');
+
+    // Game State
+    const W = canvas.width;
+    const H = canvas.height;
+    let gameRunning = false;
+    let score = 0;
+    let highScore = Number(localStorage.getItem('reubenSwarmHighScore')) || 0;
+    let stage = 1;
+    let lives = 3;
+    let soundEnabled = true;
+    let frameCount = 0;
+    let waveTransitionTimer = 0;
+    let invulnTimer = 0;
+
+    // Shield Power-Up State
+    let shieldCharges = 1;
+    let shieldTimer = 0; // frames remaining while active
+    const SHIELD_DURATION = 300; // ~5 seconds at 60fps
+    const MAX_SHIELD_CHARGES = 3;
+
+    highScoreEl.textContent = highScore;
+
+    // Input State
+    const keys = { left: false, right: false, fire: false };
+    let fireCooldown = 0;
+
+    // Sound Generator (Web Audio API)
+    let audioCtx = null;
+    function playTone(freqStart, freqEnd, duration, type = 'square', volume = 0.06) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {
+        // Ignore audio errors if blocked by browser policy
+      }
+    }
+
+    // Falling Rye Crumbs & Caraway Seeds background
+    const crumbs = Array.from({ length: 85 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      w: Math.random() * 3 + 1.2,
+      h: Math.random() * 2 + 1,
+      speed: Math.random() * 1.5 + 0.4,
+      color: ['#d97706', '#fde68a', '#92400e', '#78350f', '#fbbf24'][Math.floor(Math.random() * 5)]
+    }));
+
+    // Entities
+    let player = { x: W / 2, y: H - 56, width: 42, height: 34, speed: 5.5 };
+    let bullets = [];
+    let enemyBullets = [];
+    let enemies = [];
+    let powerUps = [];
+    let particles = [];
+    let formationX = 0;
+    let formationDir = 1;
+
+    function updateHUD() {
+      scoreEl.textContent = score;
+      highScoreEl.textContent = highScore;
+      stageEl.textContent = stage;
+      if (shieldTimer > 0) {
+        shieldEl.textContent = `ON (${Math.ceil(shieldTimer / 60)}s)`;
+        shieldEl.style.color = '#fde047';
+      } else {
+        shieldEl.textContent = shieldCharges;
+        shieldEl.style.color = shieldCharges > 0 ? '#38bdf8' : '#94a3b8';
+      }
+      livesEl.innerHTML = '♥ '.repeat(Math.max(0, lives)).trim() || 'NONE';
+    }
+
+    function activateShield() {
+      if (!gameRunning || shieldCharges <= 0 || shieldTimer > 0) return;
+      shieldCharges--;
+      shieldTimer = SHIELD_DURATION;
+      updateHUD();
+      playTone(320, 760, 0.28, 'sine', 0.08);
+      spawnExplosion(player.x, player.y, '#38bdf8', 14);
+    }
+
+    function createFormation() {
+      enemies = [];
+      const rows = Math.min(5, 3 + Math.floor((stage - 1) / 2));
+      const cols = 8;
+      const spacingX = 58;
+      const spacingY = 50;
+      const startX = (W - (cols - 1) * spacingX) / 2;
+      const startY = 85;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          let type = 'beef';
+          let hp = 1;
+          let points = 100;
+          let color = '#e11d48';
+
+          if (r === 0) {
+            type = 'swiss';
+            hp = 2;
+            points = 300;
+            color = '#fde047';
+          } else if (r === 1) {
+            type = 'kraut';
+            hp = 1;
+            points = 150;
+            color = '#fef08a';
+          }
+
+          enemies.push({
+            homeX: startX + c * spacingX,
+            homeY: startY + r * spacingY,
+            x: startX + c * spacingX,
+            y: -40 - r * 30,
+            type,
+            hp,
+            maxHp: hp,
+            points,
+            color,
+            state: 'entering',
+            diveTime: 0,
+            diveStartX: 0,
+            diveStartY: 0,
+            diveTargetX: 0
+          });
+        }
+      }
+      formationX = 0;
+      formationDir = 1;
+    }
+
+    function spawnExplosion(x, y, color, count = 16) {
+      for (let i = 0; i < count; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 3.5 + 1;
+        particles.push({
+          x,
+          y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: Math.random() * 0.03 + 0.02,
+          size: Math.random() * 4 + 1.5,
+          color
+        });
+      }
+    }
+
+    function startGame() {
+      score = 0;
+      stage = 1;
+      lives = 3;
+      shieldCharges = 1;
+      shieldTimer = 0;
+      bullets = [];
+      enemyBullets = [];
+      powerUps = [];
+      particles = [];
+      player.x = W / 2;
+      invulnTimer = 0;
+      waveTransitionTimer = 0;
+      createFormation();
+      updateHUD();
+      startOverlay.classList.add('hidden');
+      gameOverOverlay.classList.add('hidden');
+      gameRunning = true;
+      playTone(300, 600, 0.18, 'triangle', 0.08);
+    }
+
+    function endGame() {
+      gameRunning = false;
+      if (score > highScore) {
+        highScore = score;
+        localStorage.setItem('reubenSwarmHighScore', highScore);
+      }
+      updateHUD();
+      finalStats.textContent = `Final Score: ${score}  |  Order Reached: ${stage}`;
+      gameOverOverlay.classList.remove('hidden');
+      playTone(220, 60, 0.45, 'sawtooth', 0.08);
+    }
+
+    // Draw player as a toasted slice of Marble Rye bread
+    function drawPlayer(x, y) {
+      if (invulnTimer > 0 && Math.floor(frameCount / 4) % 2 === 0) return;
+
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Active Shield Bubble
+      if (shieldTimer > 0) {
+        const pulse = Math.sin(frameCount * 0.25) * 3;
+        const alpha = shieldTimer < 60 && Math.floor(frameCount / 5) % 2 === 0 ? 0.35 : 0.75;
+        ctx.strokeStyle = `rgba(56, 189, 248, ${alpha})`;
+        ctx.fillStyle = `rgba(56, 189, 248, ${alpha * 0.22})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(0, -2, 32 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Grill heat / thruster
+      ctx.fillStyle = frameCount % 4 < 2 ? '#f97316' : '#fde047';
+      ctx.fillRect(-7, 14, 14, 6);
+
+      // Outer toasted crust
+      ctx.fillStyle = '#451a03';
+      ctx.beginPath();
+      ctx.moveTo(-19, 14);
+      ctx.lineTo(-19, -5);
+      ctx.quadraticCurveTo(-22, -19, 0, -19);
+      ctx.quadraticCurveTo(22, -19, 19, -5);
+      ctx.lineTo(19, 14);
+      ctx.closePath();
+      ctx.fill();
+
+      // Light rye interior
+      ctx.fillStyle = '#d6b382';
+      ctx.beginPath();
+      ctx.moveTo(-15, 11);
+      ctx.lineTo(-15, -4);
+      ctx.quadraticCurveTo(-18, -14, 0, -14);
+      ctx.quadraticCurveTo(18, -14, 15, -4);
+      ctx.lineTo(15, 11);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dark marble rye swirl
+      ctx.fillStyle = '#78350f';
+      ctx.beginPath();
+      ctx.ellipse(-4, 0, 7, 4, 0.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(6, 5, 5, 3, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Russian dressing cannon tip
+      ctx.fillStyle = '#fb7185';
+      ctx.fillRect(-3, -21, 6, 8);
+
+      ctx.restore();
+    }
+
+    // Draw Reuben ingredient enemies
+    function drawEnemy(e) {
+      ctx.save();
+      ctx.translate(e.x, e.y);
+
+      const wiggle = Math.sin(frameCount * 0.16 + e.homeX) * 2.5;
+
+      if (e.type === 'swiss') {
+        ctx.fillStyle = e.hp === 1 ? '#fef9c3' : '#fde047';
+        ctx.strokeStyle = '#ca8a04';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-18, 10 + wiggle * 0.3);
+        ctx.lineTo(18, 10 - wiggle * 0.3);
+        ctx.lineTo(10, -12);
+        ctx.lineTo(-16, -8);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#a16207';
+        ctx.beginPath(); ctx.arc(-6, 1, 3.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(6, 3, 2.5, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(2, -5, 2, 0, Math.PI * 2); ctx.fill();
+      } else if (e.type === 'kraut') {
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 4;
+        ctx.lineCap = 'round';
+        for (let i = -2; i <= 2; i++) {
+          ctx.beginPath();
+          ctx.moveTo(-13, i * 4 + wiggle * 0.4);
+          ctx.quadraticCurveTo(0, i * 4 - 5 - wiggle * 0.5, 13, i * 4 + wiggle * 0.4);
+          ctx.stroke();
+        }
+        ctx.strokeStyle = '#a3e635';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-10, -2);
+        ctx.quadraticCurveTo(0, 6 + wiggle, 10, -3);
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#be123c';
+        ctx.beginPath();
+        ctx.ellipse(0, 4, 16, 7 + wiggle * 0.2, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath();
+        ctx.ellipse(0, -1, 14, 6, 0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#fda4af';
+        ctx.beginPath();
+        ctx.ellipse(-2, -6, 11, 4, -0.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = '#fecdd3';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(-9, 3);
+        ctx.lineTo(8, 1);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // Draw falling Shield Power-Up
+    function drawPowerUp(p) {
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.strokeStyle = '#bae6fd';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 13px Courier New';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('S', 0, 1);
+      ctx.restore();
+    }
+
+    function update() {
+      frameCount++;
+
+      // Scroll rye crumbs & caraway seeds
+      for (const c of crumbs) {
+        c.y += c.speed;
+        if (c.y > H) {
+          c.y = -4;
+          c.x = Math.random() * W;
+        }
+      }
+
+      if (!gameRunning) return;
+
+      if (invulnTimer > 0) invulnTimer--;
+      if (fireCooldown > 0) fireCooldown--;
+
+      // Update active shield countdown
+      if (shieldTimer > 0) {
+        shieldTimer--;
+        if (shieldTimer % 30 === 0 || shieldTimer === 0) {
+          updateHUD();
+        }
+      }
+
+      // Player movement
+      if (keys.left) player.x -= player.speed;
+      if (keys.right) player.x += player.speed;
+      player.x = Math.max(26, Math.min(W - 26, player.x));
+
+      // Player firing (Russian dressing)
+      if (keys.fire && fireCooldown <= 0 && bullets.length < 4) {
+        bullets.push({ x: player.x, y: player.y - 22, speed: 9 });
+        fireCooldown = 12;
+        playTone(620, 210, 0.08, 'triangle', 0.05);
+      }
+
+      // Formation sway
+      formationX += formationDir * (0.7 + stage * 0.08);
+      if (formationX > 44 || formationX < -44) {
+        formationDir *= -1;
+      }
+
+      // Next order transition
+      if (enemies.length === 0) {
+        waveTransitionTimer++;
+        if (waveTransitionTimer > 75) {
+          stage++;
+          waveTransitionTimer = 0;
+          createFormation();
+          updateHUD();
+          playTone(400, 880, 0.25, 'triangle', 0.08);
+        }
+      } else {
+        const diveChance = 0.008 + stage * 0.002;
+        const activeDivers = enemies.filter(e => e.state === 'diving').length;
+        const maxDivers = Math.min(4, 1 + Math.floor(stage / 2));
+
+        if (activeDivers < maxDivers && Math.random() < diveChance) {
+          const candidates = enemies.filter(e => e.state === 'formation');
+          if (candidates.length > 0) {
+            const diver = candidates[Math.floor(Math.random() * candidates.length)];
+            diver.state = 'diving';
+            diver.diveTime = 0;
+            diver.diveStartX = diver.x;
+            diver.diveStartY = diver.y;
+            diver.diveTargetX = player.x;
+            playTone(500, 180, 0.18, 'sawtooth', 0.03);
+          }
+        }
+      }
+
+      // Update power-ups
+      for (let i = powerUps.length - 1; i >= 0; i--) {
+        const p = powerUps[i];
+        p.y += p.speed;
+        if (p.y > H + 20) {
+          powerUps.splice(i, 1);
+          continue;
+        }
+        if (Math.hypot(p.x - player.x, p.y - player.y) < 30) {
+          if (shieldCharges < MAX_SHIELD_CHARGES) {
+            shieldCharges++;
+          } else {
+            score += 250;
+          }
+          updateHUD();
+          spawnExplosion(p.x, p.y, '#38bdf8', 10);
+          playTone(520, 980, 0.16, 'sine', 0.07);
+          powerUps.splice(i, 1);
+        }
+      }
+
+      // Update Russian dressing shots
+      for (let i = bullets.length - 1; i >= 0; i--) {
+        bullets[i].y -= bullets[i].speed;
+        if (bullets[i].y < -12) bullets.splice(i, 1);
+      }
+
+      // Update enemy pickle-brine drops
+      for (let i = enemyBullets.length - 1; i >= 0; i--) {
+        const b = enemyBullets[i];
+        b.x += b.vx;
+        b.y += b.vy;
+        if (b.y > H + 10 || b.x < -10 || b.x > W + 10) {
+          enemyBullets.splice(i, 1);
+          continue;
+        }
+        const hitRadius = shieldTimer > 0 ? 32 : 18;
+        if (
+          invulnTimer <= 0 &&
+          Math.hypot(b.x - player.x, b.y - player.y) < hitRadius
+        ) {
+          enemyBullets.splice(i, 1);
+          if (shieldTimer > 0) {
+            spawnExplosion(b.x, b.y, '#38bdf8', 6);
+            playTone(680, 420, 0.07, 'sine', 0.04);
+          } else {
+            handlePlayerHit();
+          }
+        }
+      }
+
+      // Update ingredients
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const targetHomeX = e.homeX + formationX;
+
+        if (e.state === 'entering') {
+          e.x += (targetHomeX - e.x) * 0.08;
+          e.y += (e.homeY - e.y) * 0.08;
+          if (Math.abs(e.y - e.homeY) < 2 && Math.abs(e.x - targetHomeX) < 2) {
+            e.state = 'formation';
+          }
+        } else if (e.state === 'formation') {
+          e.x = targetHomeX;
+          e.y = e.homeY;
+          if (Math.random() < 0.0012 * (1 + stage * 0.15)) {
+            enemyBullets.push({ x: e.x, y: e.y + 12, vx: 0, vy: 4 + stage * 0.25 });
+          }
+        } else if (e.state === 'diving') {
+          e.diveTime += 0.018 + stage * 0.0015;
+          const t = e.diveTime;
+          e.y = e.diveStartY + t * (H + 90);
+          e.x = e.diveStartX + (e.diveTargetX - e.diveStartX) * Math.min(1, t * 1.4) + Math.sin(t * 10) * 45;
+
+          if (Math.random() < 0.025) {
+            const dx = player.x - e.x;
+            const dy = player.y - e.y;
+            const dist = Math.hypot(dx, dy) || 1;
+            const speed = 4.5 + stage * 0.2;
+            enemyBullets.push({
+              x: e.x,
+              y: e.y + 10,
+              vx: (dx / dist) * speed,
+              vy: (dy / dist) * speed
+            });
+          }
+
+          if (e.y > H + 30) {
+            e.y = -30;
+            e.x = targetHomeX;
+            e.state = 'entering';
+          }
+        }
+
+        // Player bullet collision
+        for (let j = bullets.length - 1; j >= 0; j--) {
+          const b = bullets[j];
+          if (Math.abs(b.x - e.x) < 19 && Math.abs(b.y - e.y) < 16) {
+            bullets.splice(j, 1);
+            e.hp--;
+            if (e.hp <= 0) {
+              const bonus = e.state === 'diving' ? e.points * 2 : e.points;
+              score += bonus;
+              if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('reubenSwarmHighScore', highScore);
+              }
+              updateHUD();
+              spawnExplosion(e.x, e.y, e.color, 18);
+              playTone(180, 55, 0.16, 'sawtooth', 0.05);
+
+              // Swiss cheese bosses have a 35% chance to drop a shield pickup
+              if (e.type === 'swiss' && Math.random() < 0.35) {
+                powerUps.push({ x: e.x, y: e.y, speed: 2.2 });
+              }
+
+              enemies.splice(i, 1);
+            } else {
+              spawnExplosion(e.x, e.y, '#fef9c3', 7);
+              playTone(320, 480, 0.06, 'square', 0.04);
+            }
+            break;
+          }
+        }
+
+        // Rye collision (shield blocks it!)
+        if (
+          enemies[i] &&
+          invulnTimer <= 0 &&
+          Math.abs(e.x - player.x) < (shieldTimer > 0 ? 38 : 28) &&
+          Math.abs(e.y - player.y) < (shieldTimer > 0 ? 34 : 24)
+        ) {
+          spawnExplosion(e.x, e.y, e.color, 14);
+          enemies.splice(i, 1);
+          if (shieldTimer > 0) {
+            score += e.points;
+            updateHUD();
+            playTone(620, 380, 0.12, 'sine', 0.06);
+          } else {
+            handlePlayerHit();
+          }
+        }
+      }
+
+      // Update particles
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.life -= p.decay;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+    }
+
+    function handlePlayerHit() {
+      spawnExplosion(player.x, player.y, '#d6b382', 24);
+      lives--;
+      updateHUD();
+      playTone(160, 40, 0.35, 'sawtooth', 0.08);
+      if (lives <= 0) {
+        endGame();
+      } else {
+        invulnTimer = 110;
+        player.x = W / 2;
+      }
+    }
+
+    function render() {
+      ctx.fillStyle = '#140a06';
+      ctx.fillRect(0, 0, W, H);
+
+      // Rye crumbs / caraway seeds
+      for (const c of crumbs) {
+        ctx.fillStyle = c.color;
+        ctx.fillRect(c.x, c.y, c.w, c.h);
+      }
+
+      // Power-ups
+      for (const p of powerUps) {
+        drawPowerUp(p);
+      }
+
+      // Ingredients
+      for (const e of enemies) {
+        drawEnemy(e);
+      }
+
+      // Player (Marble Rye)
+      if (gameRunning) {
+        drawPlayer(player.x, player.y);
+      }
+
+      // Russian dressing shots
+      for (const b of bullets) {
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.roundRect(b.x - 3, b.y - 9, 6, 16, 3);
+        ctx.fill();
+        ctx.fillStyle = '#fecdd3';
+        ctx.fillRect(b.x - 1, b.y - 6, 2, 6);
+      }
+
+      // Enemy pickle-brine shots
+      for (const b of enemyBullets) {
+        ctx.fillStyle = '#a3e635';
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Particles
+      for (const p of particles) {
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      // Order up banner
+      if (gameRunning && enemies.length === 0) {
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 28px Courier New';
+        ctx.textAlign = 'center';
+        ctx.fillText(`ORDER #${stage} UP!`, W / 2, H / 2);
+      }
+    }
+
+    function loop() {
+      update();
+      render();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = true;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = true;
+      if (e.code === 'Space') {
+        e.preventDefault();
+        keys.fire = true;
+      }
+      if (e.code === 'KeyC') {
+        activateShield();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA') keys.left = false;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD') keys.right = false;
+      if (e.code === 'Space') keys.fire = false;
+    });
+
+    const bindTouch = (id, key) => {
+      const btn = document.getElementById(id);
+      btn.addEventListener('touchstart', (e) => { e.preventDefault(); keys[key] = true; });
+      btn.addEventListener('touchend', (e) => { e.preventDefault(); keys[key] = false; });
+      btn.addEventListener('mousedown', () => keys[key] = true);
+      btn.addEventListener('mouseup', () => keys[key] = false);
+      btn.addEventListener('mouseleave', () => keys[key] = false);
+    };
+    bindTouch('btnLeft', 'left');
+    bindTouch('btnRight', 'right');
+    bindTouch('btnFire', 'fire');
+
+    document.getElementById('btnShield').addEventListener('click', activateShield);
+
+    soundToggle.addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      soundToggle.textContent = soundEnabled ? 'ON' : 'OFF';
+    });
+
+    startBtn.addEventListener('click', startGame);
+    restartBtn.addEventListener('click', startGame);
+
+    loop();
+  </script>
+</body>
+</html>
